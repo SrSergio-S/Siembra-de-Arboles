@@ -1,101 +1,152 @@
 # Siembra de Árboles 🌳
 
-Aplicación móvil en Python para registrar árboles sembrados, organizar
-jornadas de siembra y hacer seguimiento a su crecimiento. Usa MySQL como
-base de datos.
-
-> **Estado:** ya están el *backend* de la app (conexión, modelos,
-> repositorios, servicios y pruebas) y la base de datos. Falta la capa
-> de pantallas (interfaz móvil).
-
-## Arquitectura (POO por capas)
+Aplicación móvil para registrar árboles sembrados, organizar jornadas de
+siembra y hacer seguimiento a su crecimiento.
 
 ```
-Pantallas (UI)  →  services  →  repositories  →  MySQL
-                        ↘          ↙
-                          models
+📱 mobile/  (Expo + React Native + TypeScript)  ──HTTP/JSON──▶  🐍 backend/  (Python + FastAPI)  ──▶  🗄️ MySQL
+   se abre en el celular con Expo Go                              POO por capas
 ```
 
-| Carpeta              | Responsabilidad                                                     |
-| -------------------- | ------------------------------------------------------------------- |
-| `app/config/`        | Lee la configuración del archivo `.env`.                            |
-| `app/database/`      | `ConexionMySQL`: *pool* de conexiones, commit/rollback automático.  |
-| `app/models/`        | Entidades (`Usuario`, `Especie`, `Zona`, `Jornada`, `Arbol`, `Seguimiento`). |
-| `app/repositories/`  | Único lugar con SQL. `RepositorioBase` implementa el CRUD genérico. |
-| `app/services/`      | Reglas de negocio y validaciones que usa la interfaz.               |
-| `app/utils/`         | Cifrado de contraseñas y validaciones reutilizables.                |
-| `app/contenedor.py`  | Crea y conecta todos los objetos (inyección de dependencias).       |
-| `database/`          | Scripts SQL: `schema.sql` (tablas) y `datos_iniciales.sql`.         |
-| `scripts/`           | Inicializar la base de datos y verificar la conexión.               |
-| `tests/`             | Pruebas unitarias (sin MySQL) y de integración (con MySQL).         |
+El celular **nunca** se conecta directo a MySQL: siempre pasa por la API de
+Python. Así la contraseña de la base de datos no viaja dentro de la app.
 
-Buenas prácticas aplicadas: principio de responsabilidad única, patrón
-*Repository*, inyección de dependencias, consultas parametrizadas (sin
-inyección SQL), contraseñas con hash PBKDF2, transacciones, excepciones
-propias, *type hints*, *docstrings* y pruebas automáticas.
+## Funciones
 
-### Modelo de datos
+- Registro e inicio de sesión (voluntarios y administradores).
+- Panel de inicio con árboles sembrados, tasa de supervivencia y árboles por estado.
+- Zonas de siembra y los árboles de cada zona.
+- Registro de un árbol con especie, zona, jornada y **ubicación GPS**.
+- Seguimiento de cada árbol: estado, altura e historial.
+- Jornadas de siembra. Los administradores crean zonas y jornadas.
 
-- **usuarios**: administradores y voluntarios.
-- **especies**: catálogo de especies de árboles.
-- **zonas**: lugares de siembra.
-- **jornadas**: eventos de siembra (zona, fecha y responsable).
-- **arboles**: cada árbol sembrado (especie, zona, ubicación GPS y estado).
-- **seguimientos**: visitas de control (estado, altura y observaciones).
+## Estructura
 
-## Puesta en marcha en Visual Studio Code
+```
+backend/
+├── app/
+│   ├── api/            # FastAPI: rutas, esquemas (DTO), tokens JWT, errores HTTP
+│   ├── config/         # Lectura del archivo .env
+│   ├── database/       # ConexionMySQL (pool, commit/rollback)
+│   ├── models/         # Entidades: Usuario, Especie, Zona, Jornada, Arbol, Seguimiento
+│   ├── repositories/   # Único lugar con SQL (patrón Repository)
+│   ├── services/       # Reglas de negocio
+│   ├── utils/          # Cifrado de contraseñas y validaciones
+│   └── contenedor.py   # Inyección de dependencias
+├── database/           # schema.sql y datos_iniciales.sql
+├── scripts/            # Inicializar BD, crear administrador, verificar conexión
+└── tests/              # Pruebas de servicios, de la API y de integración con MySQL
 
-Requisitos: Python 3.10 o superior y MySQL 8 (o XAMPP/MariaDB) encendido.
+mobile/
+├── App.tsx             # Raíz: proveedores + navegación
+└── src/
+    ├── api/            # ClienteHttp: peticiones, token, errores en español
+    ├── servicios/      # AuthServicio, CatalogoServicio, ArbolServicio, JornadaServicio
+    ├── contexto/       # Sesión del usuario (React Context)
+    ├── pantallas/      # Una pantalla por archivo
+    ├── componentes/    # Botón, campo de texto, selector, tarjetas...
+    ├── navegacion/     # Pestañas y pila de pantallas, rutas tipadas
+    ├── modelos/        # Tipos de datos de la API
+    ├── hooks/          # useCarga: carga de datos reutilizable
+    ├── tema/           # Colores y tamaños
+    └── utilidades/     # Formato de fechas, GPS
+```
 
-1. Abra la carpeta del proyecto en VS Code y acepte instalar las
-   extensiones recomendadas.
-2. Cree y active un entorno virtual en la terminal de VS Code:
+## Requisitos
 
-   ```bash
-   python -m venv .venv
-   ```
+- **Python 3.10+** y **MySQL 8** (o XAMPP/MariaDB) encendido.
+- **Node.js 20 LTS o superior** (para Expo).
+- **Expo Go** instalado en el celular (Play Store / App Store).
+- El celular y el computador conectados a la **misma red Wi-Fi**.
 
-   Windows: `.venv\Scripts\activate` · Linux/Mac: `source .venv/bin/activate`
+## Puesta en marcha en VS Code
 
-3. Instale las dependencias:
+Abra la carpeta raíz del proyecto en VS Code y acepte instalar las
+extensiones recomendadas.
 
-   ```bash
-   pip install -r requirements-dev.txt
-   ```
-
-4. Copie `.env.example` como `.env` y escriba su usuario y contraseña de MySQL.
-5. Cree la base de datos y las tablas:
-
-   ```bash
-   python -m scripts.inicializar_bd
-   ```
-
-6. Verifique la conexión (debe listar 5 especies):
-
-   ```bash
-   python -m scripts.verificar_conexion
-   ```
-
-Los pasos 5 y 6 también están en el menú **Ejecutar y depurar** (F5) de VS Code.
-
-## Pruebas
+### 1. Backend (terminal 1)
 
 ```bash
-pytest
+cd backend
 ```
 
-Las pruebas de integración (`tests/test_integracion_mysql.py`) usan la
-base configurada en `.env` y se omiten solas si MySQL no responde.
-
-## Uso desde la interfaz
-
-```python
-from app.contenedor import Contenedor
-from app.models import EstadoArbol
-
-app = Contenedor.desde_entorno()
-usuario = app.auth.iniciar_sesion("ana@ejemplo.com", "clave1234")
-arbol = app.arboles.sembrar(usuario, especie_id=1, zona_id=1, latitud=6.25, longitud=-75.56)
-app.arboles.registrar_seguimiento(usuario, arbol.id, EstadoArbol.CRECIENDO, altura_cm=40)
-print(app.arboles.tasa_supervivencia())
+```bash
+python -m venv .venv
 ```
+
+Active el entorno: en Windows `.venv\Scripts\activate`, en Linux/Mac `source .venv/bin/activate`.
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+Copie `backend/.env.example` como `backend/.env` y complete:
+
+- `DB_USER` y `DB_PASSWORD`: su usuario de MySQL.
+- `API_SECRET_KEY`: una clave aleatoria. Genérela con:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Cree la base de datos y el primer administrador:
+
+```bash
+python -m scripts.inicializar_bd
+```
+
+```bash
+python -m scripts.crear_admin
+```
+
+Encienda la API (déjela abierta):
+
+```bash
+python -m app.api
+```
+
+Compruebe que funciona abriendo http://localhost:8000/docs en el navegador.
+
+> **Windows:** la primera vez, el Firewall preguntará si permite a Python
+> usar la red. Marque **Redes privadas** y acepte; si no, el celular no
+> podrá conectarse.
+
+### 2. App móvil (terminal 2)
+
+```bash
+cd mobile
+```
+
+```bash
+npm install
+```
+
+```bash
+npx expo start
+```
+
+Escanee el código QR con la cámara (iPhone) o con la app Expo Go (Android).
+
+La app detecta sola la IP del computador y se conecta a la API en el
+puerto 8000. Si la API está en otra máquina, cree `mobile/.env` a partir de
+`mobile/.env.example` y escriba la dirección en `EXPO_PUBLIC_API_URL`.
+Para probar en el navegador, presione `w` en la terminal de Expo.
+
+## Pruebas y calidad
+
+```bash
+cd backend && pytest
+```
+
+```bash
+cd mobile && npm run typecheck
+```
+
+## Solución de problemas
+
+| Problema en la app | Causa probable |
+| --- | --- |
+| "No se pudo conectar con la API" | La API no está encendida, el celular está en otra red Wi-Fi o el firewall bloquea el puerto 8000. |
+| "Debe iniciar sesión" / sesión vencida | El token venció (7 días); vuelva a iniciar sesión. |
+| No aparecen botones para crear zonas o jornadas | El usuario es voluntario; use una cuenta creada con `scripts.crear_admin`. |
+| Expo Go dice que el proyecto es incompatible | Actualice Expo Go. El proyecto usa el SDK 58 de Expo. |

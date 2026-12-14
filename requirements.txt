@@ -1,3 +1,0 @@
-# Dependencias de la aplicación
-mysql-connector-python>=9.0,<10
-python-dotenv>=1.0,<2
