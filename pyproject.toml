@@ -1,0 +1,18 @@
+[project]
+name = "siembra-de-arboles"
+version = "0.1.0"
+description = "Aplicación móvil para registrar y hacer seguimiento a la siembra de árboles."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integracion: pruebas que necesitan un servidor MySQL real"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B"]
+# N818: las excepciones usan el prefijo "Error" en español (ErrorValidacion).
+ignore = ["N818"]

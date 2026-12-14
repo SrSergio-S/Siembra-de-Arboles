@@ -1,0 +1,14 @@
+# Credenciales
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Compilación de la app móvil
+build/
+dist/
