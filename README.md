@@ -8,6 +8,8 @@ siembra y hacer seguimiento a su crecimiento.
    se abre en el celular con Expo Go                              POO por capas
 ```
 
+> 📘 **Para entender o explicar el código, lea [GUIA_DEL_CODIGO.md](GUIA_DEL_CODIGO.md).**
+
 El celular **nunca** se conecta directo a MySQL: siempre pasa por la API de
 Python. Así la contraseña de la base de datos no viaja dentro de la app.
 
