@@ -1,0 +1,34 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Encender API (FastAPI)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "app.api",
+            "cwd": "${workspaceFolder}/backend"
+        },
+        {
+            "name": "Inicializar base de datos",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "scripts.inicializar_bd",
+            "cwd": "${workspaceFolder}/backend"
+        },
+        {
+            "name": "Crear administrador",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "scripts.crear_admin",
+            "cwd": "${workspaceFolder}/backend",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Verificar conexión a MySQL",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "scripts.verificar_conexion",
+            "cwd": "${workspaceFolder}/backend"
+        }
+    ]
+}
