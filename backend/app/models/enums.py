@@ -1,11 +1,7 @@
-"""Enumeraciones del dominio.
-
-Se usan ``Enum`` en lugar de cadenas sueltas para evitar errores de
-escritura ("creciendo" vs "Creciendo") y tener autocompletado en VS Code.
-Heredan de ``str`` para que su valor se guarde directo en MySQL.
-"""
-
 from enum import Enum
+
+# Se usan Enum en lugar de textos sueltos para evitar errores de escritura.
+# Heredan de str para que su valor se guarde directo en MySQL.
 
 
 class Rol(str, Enum):
@@ -16,7 +12,7 @@ class Rol(str, Enum):
 
 
 class EstadoArbol(str, Enum):
-    """Estado de salud / desarrollo de un árbol sembrado."""
+    """Estado de salud de un árbol sembrado."""
 
     SEMBRADO = "sembrado"
     CRECIENDO = "creciendo"

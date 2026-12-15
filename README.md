@@ -1,25 +1,22 @@
 # Siembra de Árboles 🌳
 
-Aplicación móvil para registrar árboles sembrados, organizar jornadas de
-siembra y hacer seguimiento a su crecimiento.
+Aplicación móvil para registrar los árboles que se siembran, organizar
+jornadas de siembra y hacer seguimiento a su crecimiento.
 
 ```
-📱 mobile/  (Expo + React Native + TypeScript)  ──HTTP/JSON──▶  🐍 backend/  (Python + FastAPI)  ──▶  🗄️ MySQL
-   se abre en el celular con Expo Go                              POO por capas
+App móvil (mobile/)  ──HTTP──▶  API en Python (backend/)  ──▶  MySQL
+Expo + TypeScript               FastAPI, POO por capas
 ```
 
-> 📘 **Para entender o explicar el código, lea [GUIA_DEL_CODIGO.md](GUIA_DEL_CODIGO.md).**
-
-El celular **nunca** se conecta directo a MySQL: siempre pasa por la API de
-Python. Así la contraseña de la base de datos no viaja dentro de la app.
+El celular no se conecta directo a MySQL: siempre pasa por la API.
 
 ## Funciones
 
 - Registro e inicio de sesión (voluntarios y administradores).
-- Panel de inicio con árboles sembrados, tasa de supervivencia y árboles por estado.
+- Inicio con total de árboles, tasa de supervivencia y árboles por estado.
 - Zonas de siembra y los árboles de cada zona.
-- Registro de un árbol con especie, zona, jornada y **ubicación GPS**.
-- Seguimiento de cada árbol: estado, altura e historial.
+- Registrar un árbol con especie, zona, jornada y ubicación GPS.
+- Seguimiento de cada árbol (estado, altura, observaciones) e historial.
 - Jornadas de siembra. Los administradores crean zonas y jornadas.
 
 ## Estructura
@@ -27,46 +24,45 @@ Python. Así la contraseña de la base de datos no viaja dentro de la app.
 ```
 backend/
 ├── app/
-│   ├── api/            # FastAPI: rutas, esquemas (DTO), tokens JWT, errores HTTP
-│   ├── config/         # Lectura del archivo .env
-│   ├── database/       # ConexionMySQL (pool, commit/rollback)
-│   ├── models/         # Entidades: Usuario, Especie, Zona, Jornada, Arbol, Seguimiento
-│   ├── repositories/   # Único lugar con SQL (patrón Repository)
-│   ├── services/       # Reglas de negocio
-│   ├── utils/          # Cifrado de contraseñas y validaciones
-│   └── contenedor.py   # Inyección de dependencias
-├── database/           # schema.sql y datos_iniciales.sql
-├── scripts/            # Inicializar BD, crear administrador, verificar conexión
-└── tests/              # Pruebas de servicios, de la API y de integración con MySQL
+│   ├── api/            Rutas de la API, formato del JSON y manejo de errores
+│   ├── services/       Reglas del negocio
+│   ├── repositories/   Consultas SQL
+│   ├── database/       Conexión a MySQL
+│   ├── models/         Clases: Usuario, Especie, Zona, Jornada, Arbol, Seguimiento
+│   ├── utils/          Validaciones y seguridad (contraseñas y tokens)
+│   ├── config/         Lectura del archivo .env
+│   └── exceptions.py   Errores de la aplicación
+├── database/           schema.sql (tablas) y datos_iniciales.sql (especies)
+├── scripts/            Crear la base de datos y el administrador
+└── tests/              Pruebas de las reglas del negocio
 
 mobile/
-├── App.tsx             # Raíz: proveedores + navegación
+├── App.tsx
 └── src/
-    ├── api/            # ClienteHttp: peticiones, token, errores en español
-    ├── servicios/      # AuthServicio, CatalogoServicio, ArbolServicio, JornadaServicio
-    ├── contexto/       # Sesión del usuario (React Context)
-    ├── pantallas/      # Una pantalla por archivo
-    ├── componentes/    # Botón, campo de texto, selector, tarjetas...
-    ├── navegacion/     # Pestañas y pila de pantallas, rutas tipadas
-    ├── modelos/        # Tipos de datos de la API
-    ├── hooks/          # useCarga: carga de datos reutilizable
-    ├── tema/           # Colores y tamaños
-    └── utilidades/     # Formato de fechas, GPS
+    ├── pantallas/      Una pantalla por archivo
+    ├── componentes/    Botón, campo de texto, selector, tarjetas
+    ├── navegacion/     Pestañas y orden de las pantallas
+    ├── servicios/      Clases que llaman a la API
+    ├── api/            ClienteHttp: hace las peticiones
+    ├── contexto/       Sesión del usuario
+    ├── modelos/        Tipos de datos
+    ├── hooks/          useCarga: carga de datos
+    ├── tema/           Colores y tamaños
+    ├── utilidades/     Fechas y GPS
+    ├── almacenamiento/ Guarda la sesión en el celular
+    └── config/         Dirección de la API
 ```
 
 ## Requisitos
 
-- **Python 3.10+** y **MySQL 8** (o XAMPP/MariaDB) encendido.
-- **Node.js 20 LTS o superior** (para Expo).
-- **Expo Go** instalado en el celular (Play Store / App Store).
-- El celular y el computador conectados a la **misma red Wi-Fi**.
+- Python 3.10 o superior
+- Node.js (versión LTS)
+- XAMPP (MySQL) encendido
+- Expo Go en el celular, conectado a la misma red Wi-Fi que el computador
 
-## Puesta en marcha en VS Code
+## Cómo ejecutar
 
-Abra la carpeta raíz del proyecto en VS Code y acepte instalar las
-extensiones recomendadas.
-
-### 1. Backend (terminal 1)
+### 1. API (terminal 1)
 
 ```bash
 cd backend
@@ -76,22 +72,21 @@ cd backend
 python -m venv .venv
 ```
 
-Active el entorno: en Windows `.venv\Scripts\activate`, en Linux/Mac `source .venv/bin/activate`.
-
 ```bash
-pip install -r requirements-dev.txt
+.venv\Scripts\activate
 ```
 
-Copie `backend/.env.example` como `backend/.env` y complete:
+```bash
+pip install -r requirements.txt
+```
 
-- `DB_USER` y `DB_PASSWORD`: su usuario de MySQL.
-- `API_SECRET_KEY`: una clave aleatoria. Genérela con:
+Copie `.env.example` como `.env` y complete `API_SECRET_KEY` con una clave generada así:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Cree la base de datos y el primer administrador:
+Cree la base de datos y el administrador (solo la primera vez):
 
 ```bash
 python -m scripts.inicializar_bd
@@ -101,19 +96,15 @@ python -m scripts.inicializar_bd
 python -m scripts.crear_admin
 ```
 
-Encienda la API (déjela abierta):
+Encienda la API:
 
 ```bash
-python -m app.api
+uvicorn app.api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Compruebe que funciona abriendo http://localhost:8000/docs en el navegador.
+Las rutas de la API se pueden ver y probar en http://localhost:8000/docs
 
-> **Windows:** la primera vez, el Firewall preguntará si permite a Python
-> usar la red. Marque **Redes privadas** y acepte; si no, el celular no
-> podrá conectarse.
-
-### 2. App móvil (terminal 2)
+### 2. App (terminal 2)
 
 ```bash
 cd mobile
@@ -127,28 +118,22 @@ npm install
 npx expo start
 ```
 
-Escanee el código QR con la cámara (iPhone) o con la app Expo Go (Android).
+Escanee el código QR con Expo Go. Presionando `w` se abre en el navegador.
 
-La app detecta sola la IP del computador y se conecta a la API en el
-puerto 8000. Si la API está en otra máquina, cree `mobile/.env` a partir de
-`mobile/.env.example` y escriba la dirección en `EXPO_PUBLIC_API_URL`.
-Para probar en el navegador, presione `w` en la terminal de Expo.
-
-## Pruebas y calidad
+### Pruebas
 
 ```bash
-cd backend && pytest
+cd backend
 ```
 
 ```bash
-cd mobile && npm run typecheck
+pytest
 ```
 
-## Solución de problemas
+## Problemas comunes
 
-| Problema en la app | Causa probable |
+| Problema | Solución |
 | --- | --- |
-| "No se pudo conectar con la API" | La API no está encendida, el celular está en otra red Wi-Fi o el firewall bloquea el puerto 8000. |
-| "Debe iniciar sesión" / sesión vencida | El token venció (7 días); vuelva a iniciar sesión. |
-| No aparecen botones para crear zonas o jornadas | El usuario es voluntario; use una cuenta creada con `scripts.crear_admin`. |
-| Expo Go dice que el proyecto es incompatible | Actualice Expo Go. El proyecto usa el SDK 58 de Expo. |
+| "No se pudo conectar con la API" | Encienda la API, use la misma red Wi-Fi y permita Python en el Firewall de Windows (redes privadas). |
+| No aparecen los botones para crear zonas o jornadas | Inicie sesión con la cuenta de administrador. |
+| La app no encuentra la API | Escriba la IP del computador en `URL_MANUAL`, en `mobile/src/config/entorno.ts`. |

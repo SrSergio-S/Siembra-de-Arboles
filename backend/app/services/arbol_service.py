@@ -1,7 +1,3 @@
-"""Siembra y seguimiento de árboles."""
-
-from __future__ import annotations
-
 from datetime import date
 
 from app.exceptions import ErrorNoEncontrado, ErrorValidacion
@@ -18,7 +14,7 @@ from app.utils.validaciones import Validador
 
 
 class ArbolService:
-    """Reglas de negocio del registro y seguimiento de árboles."""
+    """Siembra, seguimiento y estadísticas de los árboles."""
 
     def __init__(
         self,
@@ -27,16 +23,13 @@ class ArbolService:
         especies: EspecieRepository,
         zonas: ZonaRepository,
         jornadas: JornadaRepository,
-    ) -> None:
+    ):
         self._arboles = arboles
         self._seguimientos = seguimientos
         self._especies = especies
         self._zonas = zonas
         self._jornadas = jornadas
 
-    # ------------------------------------------------------------------
-    # Siembra
-    # ------------------------------------------------------------------
     def sembrar(
         self,
         usuario: Usuario,
@@ -50,22 +43,24 @@ class ArbolService:
     ) -> Arbol:
         """Registra un árbol recién sembrado.
 
-        Reglas:
-            * La especie y la zona deben existir.
-            * Si se indica jornada, debe existir y ser de la misma zona.
-            * La fecha de siembra no puede ser futura (por defecto, hoy).
-            * Las coordenadas deben ser válidas.
+        Reglas: la especie y la zona deben existir, la fecha no puede ser
+        futura y, si se indica jornada, debe ser de la misma zona.
         """
-        fecha = Validador.fecha_no_futura(fecha_siembra or date.today(), "fecha de siembra")
+        fecha = Validador.fecha_no_futura(
+            fecha_siembra or date.today(), "fecha de siembra"
+        )
         Validador.coordenadas(latitud, longitud)
-        self._verificar_existe(self._especies.obtener_por_id(especie_id), "especie", especie_id)
-        self._verificar_existe(self._zonas.obtener_por_id(zona_id), "zona", zona_id)
 
+        if self._especies.obtener_por_id(especie_id) is None:
+            raise ErrorNoEncontrado(f"No existe la especie {especie_id}.")
+        if self._zonas.obtener_por_id(zona_id) is None:
+            raise ErrorNoEncontrado(f"No existe la zona {zona_id}.")
         if jornada_id is not None:
             jornada = self._jornadas.obtener_por_id(jornada_id)
-            self._verificar_existe(jornada, "jornada", jornada_id)
+            if jornada is None:
+                raise ErrorNoEncontrado(f"No existe la jornada {jornada_id}.")
             if jornada.zona_id != zona_id:
-                raise ErrorValidacion("La jornada indicada pertenece a otra zona.")
+                raise ErrorValidacion("La jornada es de otra zona.")
 
         arbol = Arbol(
             especie_id=especie_id,
@@ -80,23 +75,14 @@ class ArbolService:
         return self._arboles.insertar(arbol)
 
     def obtener(self, arbol_id: int) -> Arbol:
-        """Devuelve un árbol o lanza ``ErrorNoEncontrado``."""
         arbol = self._arboles.obtener_por_id(arbol_id)
-        self._verificar_existe(arbol, "árbol", arbol_id)
+        if arbol is None:
+            raise ErrorNoEncontrado(f"No existe el árbol {arbol_id}.")
         return arbol
 
     def listar_por_zona(self, zona_id: int) -> list[Arbol]:
-        """Árboles de una zona."""
         return self._arboles.listar_por_zona(zona_id)
 
-    def listar_por_jornada(self, jornada_id: int) -> list[Arbol]:
-        """Árboles sembrados durante una jornada."""
-        self._verificar_existe(self._jornadas.obtener_por_id(jornada_id), "jornada", jornada_id)
-        return self._arboles.listar_por_jornada(jornada_id)
-
-    # ------------------------------------------------------------------
-    # Seguimiento
-    # ------------------------------------------------------------------
     def registrar_seguimiento(
         self,
         usuario: Usuario,
@@ -108,10 +94,8 @@ class ArbolService:
     ) -> Seguimiento:
         """Registra una visita de control y actualiza el estado del árbol.
 
-        Reglas:
-            * El árbol debe existir y no puede estar marcado como muerto.
-            * La fecha no puede ser futura ni anterior a la siembra.
-            * La altura, si se indica, debe ser positiva.
+        Reglas: no se hace seguimiento a un árbol muerto y la fecha no
+        puede ser futura ni anterior a la siembra.
         """
         arbol = self.obtener(arbol_id)
         if not arbol.esta_vivo:
@@ -129,34 +113,20 @@ class ArbolService:
             altura_cm=Validador.positivo_opcional(altura_cm, "altura"),
             observaciones=Validador.texto_opcional(observaciones),
         )
-        return self._seguimientos.registrar_y_actualizar_arbol(seguimiento)
+        return self._seguimientos.insertar(seguimiento)
 
     def historial(self, arbol_id: int) -> list[Seguimiento]:
-        """Seguimientos de un árbol, del más reciente al más antiguo."""
-        self.obtener(arbol_id)  # Valida que exista.
+        self.obtener(arbol_id)  # Lanza error si el árbol no existe.
         return self._seguimientos.listar_por_arbol(arbol_id)
 
-    # ------------------------------------------------------------------
-    # Estadísticas
-    # ------------------------------------------------------------------
     def resumen_por_estado(self) -> dict[EstadoArbol, int]:
-        """Cantidad de árboles en cada estado."""
         return self._arboles.contar_por_estado()
 
     def tasa_supervivencia(self) -> float:
-        """Porcentaje de árboles vivos sobre el total sembrado (0 a 100)."""
+        """Porcentaje de árboles vivos (de 0 a 100)."""
         resumen = self.resumen_por_estado()
         total = sum(resumen.values())
         if total == 0:
             return 0.0
         vivos = total - resumen[EstadoArbol.MUERTO]
         return round(vivos * 100 / total, 2)
-
-    # ------------------------------------------------------------------
-    # Auxiliares
-    # ------------------------------------------------------------------
-    @staticmethod
-    def _verificar_existe(entidad: object | None, nombre: str, id_entidad: int) -> None:
-        """Lanza ``ErrorNoEncontrado`` si ``entidad`` es ``None``."""
-        if entidad is None:
-            raise ErrorNoEncontrado(f"No existe el/la {nombre} con id {id_entidad}.")

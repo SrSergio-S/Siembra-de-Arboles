@@ -9,7 +9,7 @@ import type {
 } from '../modelos/tipos';
 
 export class ArbolServicio {
-  constructor(private readonly http: ClienteHttp) {}
+  constructor(private http: ClienteHttp) {}
 
   sembrar(datos: NuevoArbol): Promise<Arbol> {
     return this.http.post<Arbol>('/arboles', datos);

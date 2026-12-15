@@ -1,7 +1,3 @@
-"""Entidad Zona."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 from app.models.entidad_base import EntidadBase

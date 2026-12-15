@@ -1,38 +1,37 @@
-"""Excepciones propias de la aplicación.
+"""Errores propios de la aplicación.
 
-Tener una jerarquía propia permite que la interfaz gráfica capture
-``SiembraError`` y muestre un mensaje amigable, sin conocer detalles
-de MySQL ni de la lógica interna.
+Todos heredan de SiembraError. La API los convierte en respuestas HTTP
+con el mensaje en español (ver app/api/errores.py).
 """
 
 
 class SiembraError(Exception):
-    """Excepción base de la que heredan todos los errores de la app."""
+    """Clase base de todos los errores de la app."""
 
 
 class ErrorConfiguracion(SiembraError):
-    """Falta una variable de configuración o tiene un valor inválido."""
+    """Falta un dato en el archivo .env"""
 
 
 class ErrorBaseDatos(SiembraError):
-    """Fallo al conectarse o al ejecutar una consulta en MySQL."""
+    """No se pudo conectar o ejecutar una consulta en MySQL."""
 
 
 class ErrorValidacion(SiembraError):
-    """Los datos ingresados no cumplen las reglas del negocio."""
+    """Los datos no cumplen las reglas del negocio."""
 
 
 class ErrorNoEncontrado(SiembraError):
-    """El registro solicitado no existe en la base de datos."""
+    """El registro buscado no existe."""
 
 
 class ErrorDuplicado(SiembraError):
-    """Se intentó crear un registro que ya existe (p. ej. un correo)."""
+    """El registro ya existe (por ejemplo, un correo repetido)."""
 
 
 class ErrorAutenticacion(SiembraError):
-    """Correo o contraseña incorrectos, o sesión (token) inválida."""
+    """Correo o contraseña incorrectos, o sesión vencida."""
 
 
 class ErrorPermiso(SiembraError):
-    """El usuario no tiene permisos para realizar la acción."""
+    """El usuario no tiene permiso para hacer la acción."""

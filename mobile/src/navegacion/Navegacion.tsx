@@ -71,9 +71,9 @@ function PestanasPrincipales() {
 }
 
 export function Navegacion() {
-  const { usuario, restaurando } = useSesion();
+  const { usuario, cargando } = useSesion();
 
-  if (restaurando) return <Cargando />;
+  if (cargando) return <Cargando />;
 
   return (
     <NavigationContainer theme={temaNavegacion}>

@@ -1,7 +1,3 @@
-"""Entidad Seguimiento (visita de control a un árbol)."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 from datetime import date
 

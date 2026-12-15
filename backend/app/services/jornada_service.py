@@ -1,7 +1,3 @@
-"""Programación de jornadas de siembra."""
-
-from __future__ import annotations
-
 from datetime import date
 
 from app.exceptions import ErrorNoEncontrado, ErrorPermiso, ErrorValidacion
@@ -13,9 +9,9 @@ from app.utils.validaciones import Validador
 
 
 class JornadaService:
-    """Reglas de negocio para las jornadas de siembra."""
+    """Programación de jornadas de siembra."""
 
-    def __init__(self, jornadas: JornadaRepository, zonas: ZonaRepository) -> None:
+    def __init__(self, jornadas: JornadaRepository, zonas: ZonaRepository):
         self._jornadas = jornadas
         self._zonas = zonas
 
@@ -27,19 +23,14 @@ class JornadaService:
         responsable: Usuario,
         descripcion: str | None = None,
     ) -> Jornada:
-        """Programa una nueva jornada.
-
-        Reglas:
-            * Solo un administrador puede programar jornadas.
-            * La fecha no puede estar en el pasado.
-            * La zona debe existir.
-        """
+        """Reglas: solo un administrador programa, la fecha no puede ser
+        pasada y la zona debe existir."""
         if not responsable.es_admin:
             raise ErrorPermiso("Solo un administrador puede programar jornadas.")
         if fecha < date.today():
             raise ErrorValidacion("No se puede programar una jornada en el pasado.")
         if self._zonas.obtener_por_id(zona_id) is None:
-            raise ErrorNoEncontrado(f"No existe la zona con id {zona_id}.")
+            raise ErrorNoEncontrado(f"No existe la zona {zona_id}.")
 
         jornada = Jornada(
             nombre=Validador.texto_obligatorio(nombre, "nombre"),
@@ -51,5 +42,4 @@ class JornadaService:
         return self._jornadas.insertar(jornada)
 
     def listar_proximas(self) -> list[Jornada]:
-        """Jornadas desde hoy en adelante."""
         return self._jornadas.listar_desde(date.today())

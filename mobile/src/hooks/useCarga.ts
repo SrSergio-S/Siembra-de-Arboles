@@ -1,48 +1,36 @@
 /**
- * Hook reutilizable para cargar datos de la API.
+ * Hook para cargar datos de la API mostrando "cargando" y los errores.
+ * Vuelve a cargar cada vez que se entra a la pantalla.
  *
- * Maneja los estados "cargando", "error" y "datos", y vuelve a cargar cada
- * vez que la pantalla recibe el foco (p. ej. al regresar de sembrar un árbol).
- *
- *   const { datos, cargando, error, recargar } = useCarga(() => servicios.catalogo.listarZonas());
+ * Uso:  const { datos, cargando, error, recargar } = useCarga(() => servicios.catalogo.listarZonas());
  */
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { mensajeDeError } from '../utilidades/formato';
 
-interface ResultadoCarga<T> {
-  datos: T | null;
-  cargando: boolean;
-  error: string | null;
-  recargar: () => Promise<void>;
-}
-
-export function useCarga<T>(cargar: () => Promise<T>): ResultadoCarga<T> {
+export function useCarga<T>(cargar: () => Promise<T>) {
   const [datos, setDatos] = useState<T | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Se guarda la función en una referencia para no recargar en cada render.
-  const cargarRef = useRef(cargar);
-  cargarRef.current = cargar;
-
-  const recargar = useCallback(async () => {
+  async function recargar() {
     setCargando(true);
     setError(null);
     try {
-      setDatos(await cargarRef.current());
+      setDatos(await cargar());
     } catch (e) {
       setError(mensajeDeError(e));
     } finally {
       setCargando(false);
     }
-  }, []);
+  }
 
+  // Se ejecuta cada vez que la pantalla aparece (también al volver a ella).
   useFocusEffect(
     useCallback(() => {
-      void recargar();
-    }, [recargar]),
+      recargar();
+    }, []),
   );
 
   return { datos, cargando, error, recargar };

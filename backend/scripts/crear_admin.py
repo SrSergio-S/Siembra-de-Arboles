@@ -1,42 +1,32 @@
-"""Crea una cuenta de ADMINISTRADOR desde la terminal.
+"""Crea una cuenta de administrador.
 
-Desde la app solo se pueden registrar voluntarios (por seguridad). Use
-este script para crear el primer administrador::
-
+Desde la app solo se pueden crear voluntarios, por eso el primer
+administrador se crea con este script (desde la carpeta backend):
     python -m scripts.crear_admin
-
-La contraseña se escribe sin mostrarse en pantalla.
 """
 
-from __future__ import annotations
-
-import sys
 from getpass import getpass
 
-from app.contenedor import Contenedor
+from app.api.dependencias import auth_service
 from app.exceptions import SiembraError
-from app.models import Rol
+from app.models.enums import Rol
 
 
-def main() -> int:
-    """Pide los datos y registra al administrador."""
+def main():
     print("=== Crear administrador ===")
     nombre = input("Nombre: ")
     correo = input("Correo: ")
-    contrasena = getpass("Contraseña (mín. 8, letras y números): ")
+    contrasena = getpass("Contraseña (mínimo 8, con letras y números): ")
     if contrasena != getpass("Repita la contraseña: "):
-        print("ERROR: Las contraseñas no coinciden.")
-        return 1
+        print("Las contraseñas no coinciden.")
+        return
 
     try:
-        usuario = Contenedor.desde_entorno().auth.registrar(nombre, correo, contrasena, Rol.ADMIN)
+        usuario = auth_service.registrar(nombre, correo, contrasena, Rol.ADMIN)
+        print(f"Administrador creado: {usuario.nombre} ({usuario.correo})")
     except SiembraError as error:
-        print(f"ERROR: {error}")
-        return 1
-
-    print(f"Administrador creado: {usuario.nombre} <{usuario.correo}>")
-    return 0
+        print(f"Error: {error}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
