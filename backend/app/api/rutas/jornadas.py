@@ -1,31 +1,21 @@
-"""Rutas de las jornadas de siembra."""
+from fastapi import APIRouter, Depends
 
-from __future__ import annotations
-
-from fastapi import APIRouter, status
-
-from app.api.dependencias import Servicios, UsuarioActual
-from app.api.esquemas import ArbolSalida, JornadaEntrada, JornadaSalida
+from app.api.dependencias import jornada_service, usuario_actual
+from app.api.esquemas import JornadaEntrada, JornadaSalida
+from app.models.usuario import Usuario
 
 router = APIRouter(prefix="/jornadas", tags=["Jornadas"])
 
 
-@router.get("")
-def proximas(servicios: Servicios, _: UsuarioActual) -> list[JornadaSalida]:
-    """Jornadas programadas desde hoy en adelante."""
-    return [JornadaSalida.model_validate(j) for j in servicios.jornadas.listar_proximas()]
+@router.get("", dependencies=[Depends(usuario_actual)])
+def proximas() -> list[JornadaSalida]:
+    return [JornadaSalida.model_validate(j) for j in jornada_service.listar_proximas()]
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-def programar(datos: JornadaEntrada, servicios: Servicios, usuario: UsuarioActual) -> JornadaSalida:
-    """Programa una jornada. El servicio verifica que el usuario sea administrador."""
-    jornada = servicios.jornadas.programar(responsable=usuario, **datos.model_dump())
+@router.post("", status_code=201)
+def programar(
+    datos: JornadaEntrada, usuario: Usuario = Depends(usuario_actual)
+) -> JornadaSalida:
+    """El servicio revisa que el usuario sea administrador."""
+    jornada = jornada_service.programar(responsable=usuario, **datos.model_dump())
     return JornadaSalida.model_validate(jornada)
-
-
-@router.get("/{jornada_id}/arboles")
-def arboles_de_jornada(
-    jornada_id: int, servicios: Servicios, _: UsuarioActual
-) -> list[ArbolSalida]:
-    """Árboles sembrados durante una jornada."""
-    return [ArbolSalida.model_validate(a) for a in servicios.arboles.listar_por_jornada(jornada_id)]

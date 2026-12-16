@@ -3,11 +3,10 @@ import type { ClienteHttp } from '../api/ClienteHttp';
 import type { Arbol, Especie, NuevaZona, Zona } from '../modelos/tipos';
 
 export class CatalogoServicio {
-  constructor(private readonly http: ClienteHttp) {}
+  constructor(private http: ClienteHttp) {}
 
-  listarEspecies(buscar = ''): Promise<Especie[]> {
-    const consulta = buscar ? `?buscar=${encodeURIComponent(buscar)}` : '';
-    return this.http.get<Especie[]>(`/especies${consulta}`);
+  listarEspecies(): Promise<Especie[]> {
+    return this.http.get<Especie[]>('/especies');
   }
 
   listarZonas(): Promise<Zona[]> {

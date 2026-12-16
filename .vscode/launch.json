@@ -2,14 +2,15 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Encender API (FastAPI)",
+            "name": "Encender API",
             "type": "debugpy",
             "request": "launch",
-            "module": "app.api",
+            "module": "uvicorn",
+            "args": ["app.api.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"],
             "cwd": "${workspaceFolder}/backend"
         },
         {
-            "name": "Inicializar base de datos",
+            "name": "Crear base de datos",
             "type": "debugpy",
             "request": "launch",
             "module": "scripts.inicializar_bd",
@@ -22,13 +23,6 @@
             "module": "scripts.crear_admin",
             "cwd": "${workspaceFolder}/backend",
             "console": "integratedTerminal"
-        },
-        {
-            "name": "Verificar conexión a MySQL",
-            "type": "debugpy",
-            "request": "launch",
-            "module": "scripts.verificar_conexion",
-            "cwd": "${workspaceFolder}/backend"
         }
     ]
 }

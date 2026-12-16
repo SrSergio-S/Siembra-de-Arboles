@@ -2,9 +2,6 @@
     "recommendations": [
         "ms-python.python",
         "ms-python.vscode-pylance",
-        "charliermarsh.ruff",
-        "expo.vscode-expo-tools",
-        "mtxr.sqltools",
-        "mtxr.sqltools-driver-mysql"
+        "expo.vscode-expo-tools"
     ]
 }

@@ -1,22 +1,19 @@
-"""Esquemas (DTO) de entrada y salida de la API, definidos con Pydantic.
+"""Formato del JSON que recibe y devuelve la API (con Pydantic).
 
-* Los esquemas de ENTRADA validan el JSON que envía la app (tipos y
-  formatos básicos). Las reglas del negocio siguen en los servicios.
-* Los esquemas de SALIDA controlan qué datos se devuelven; por ejemplo,
-  ``UsuarioSalida`` nunca incluye el hash de la contraseña.
+- Entrada: revisa que los datos que envía la app tengan el tipo correcto.
+- Salida: define qué datos se devuelven. Por ejemplo, UsuarioSalida
+  nunca incluye el hash de la contraseña.
 """
-
-from __future__ import annotations
 
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import EstadoArbol, Rol
+from app.models.enums import EstadoArbol, Rol
 
 
 class EsquemaSalida(BaseModel):
-    """Base de las respuestas: se construyen a partir de las entidades."""
+    """Permite crear la respuesta directamente desde un objeto del modelo."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -147,15 +144,9 @@ class SeguimientoSalida(EsquemaSalida):
 
 
 # ----------------------------------------------------------------------
-# Estadísticas y errores
+# Estadísticas
 # ----------------------------------------------------------------------
 class EstadisticasSalida(BaseModel):
     total_arboles: int
     por_estado: dict[EstadoArbol, int]
     tasa_supervivencia: float
-
-
-class ErrorSalida(BaseModel):
-    """Formato de todos los errores: ``{"detalle": "mensaje"}``."""
-
-    detalle: str

@@ -1,64 +1,64 @@
 /**
- * Contexto global de la sesión: quién es el usuario y las acciones para
- * entrar y salir. Cualquier pantalla lo usa con `useSesion()`.
+ * Guarda quién inició sesión para que cualquier pantalla lo sepa.
+ * Las pantallas lo usan con:  const { usuario } = useSesion();
  */
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
-import type { Usuario } from '../modelos/tipos';
+import { Usuario } from '../modelos/tipos';
 import { servicios } from '../servicios';
 
-interface ValorSesion {
+interface DatosSesion {
   usuario: Usuario | null;
-  /** `true` mientras se revisa si había una sesión guardada. */
-  restaurando: boolean;
+  cargando: boolean; // true mientras se revisa si había una sesión guardada
   esAdmin: boolean;
   iniciarSesion: (correo: string, contrasena: string) => Promise<void>;
   registrar: (nombre: string, correo: string, contrasena: string) => Promise<void>;
   cerrarSesion: () => Promise<void>;
 }
 
-const SesionContexto = createContext<ValorSesion | null>(null);
+const SesionContexto = createContext<DatosSesion | null>(null);
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
-  const [restaurando, setRestaurando] = useState(true);
+  const [cargando, setCargando] = useState(true);
 
-  const cerrarSesion = useCallback(async () => {
-    await servicios.auth.cerrarSesion();
-    setUsuario(null);
-  }, []);
-
-  // Al abrir la app: recuperar sesión y escuchar tokens vencidos.
+  // Al abrir la app se intenta recuperar la sesión anterior.
   useEffect(() => {
-    servicios.http.alRecibirNoAutorizado(() => void cerrarSesion());
     servicios.auth
       .restaurarSesion()
       .then(setUsuario)
-      .finally(() => setRestaurando(false));
-    return () => servicios.http.alRecibirNoAutorizado(null);
-  }, [cerrarSesion]);
+      .finally(() => setCargando(false));
+  }, []);
 
-  const valor = useMemo<ValorSesion>(
-    () => ({
-      usuario,
-      restaurando,
-      esAdmin: usuario?.rol === 'admin',
-      iniciarSesion: async (correo, contrasena) =>
-        setUsuario(await servicios.auth.iniciarSesion(correo, contrasena)),
-      registrar: async (nombre, correo, contrasena) =>
-        setUsuario(await servicios.auth.registrar(nombre, correo, contrasena)),
-      cerrarSesion,
-    }),
-    [usuario, restaurando, cerrarSesion],
-  );
+  async function iniciarSesion(correo: string, contrasena: string) {
+    setUsuario(await servicios.auth.iniciarSesion(correo, contrasena));
+  }
 
-  return <SesionContexto.Provider value={valor}>{children}</SesionContexto.Provider>;
+  async function registrar(nombre: string, correo: string, contrasena: string) {
+    setUsuario(await servicios.auth.registrar(nombre, correo, contrasena));
+  }
+
+  async function cerrarSesion() {
+    await servicios.auth.cerrarSesion();
+    setUsuario(null);
+  }
+
+  const datos: DatosSesion = {
+    usuario,
+    cargando,
+    esAdmin: usuario?.rol === 'admin',
+    iniciarSesion,
+    registrar,
+    cerrarSesion,
+  };
+
+  return <SesionContexto.Provider value={datos}>{children}</SesionContexto.Provider>;
 }
 
-export function useSesion(): ValorSesion {
-  const valor = useContext(SesionContexto);
-  if (!valor) {
-    throw new Error('useSesion debe usarse dentro de <ProveedorSesion>.');
+export function useSesion(): DatosSesion {
+  const datos = useContext(SesionContexto);
+  if (!datos) {
+    throw new Error('useSesion debe usarse dentro de ProveedorSesion');
   }
-  return valor;
+  return datos;
 }
